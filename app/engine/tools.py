@@ -389,9 +389,9 @@ def execute_refund(
             INSERT INTO pending_approvals (
                 approval_token, session_id, order_id, idempotency_key,
                 refund_amount, restocking_fee, shipping_refunded,
-                requires_shipment_cancellation, reason, applied_rules_json,
+                requires_shipment_cancellation, missing_accessories, reason, applied_rules_json,
                 status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
             """,
             (
                 token,
@@ -402,6 +402,7 @@ def execute_refund(
                 elig.restocking_fee,
                 elig.shipping_refunded,
                 1 if elig.requires_shipment_cancellation else 0,
+                1 if payload.missing_accessories else 0,
                 reason_text,
                 json.dumps(elig.applied_rules),
                 _utc_now(),
@@ -564,6 +565,7 @@ def confirm_and_execute_approval(
                 shipment=shipment,
                 prior_refunds=refunds,
                 as_of_date=REFERENCE_DATE,
+                missing_accessories=bool(approval.get("missing_accessories", 0)),
             )
             if elig.action != "approve_refund":
                 conn.execute(

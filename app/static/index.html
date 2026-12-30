@@ -1552,16 +1552,26 @@
     }
 
     function inlineFormat(segment) {
-      const codeSpans = [];
-      let s = segment.replace(/`([^`]+)`/g, (_, code) => {
-        const idx = codeSpans.length;
-        codeSpans.push(`<code>${code}</code>`);
-        return `\u0000CODE${idx}\u0000`;
-      });
+      const tokens = [];
+      const stash = (html) => {
+        const idx = tokens.length;
+        tokens.push(html);
+        return `\u0000TOK${idx}\u0000`;
+      };
+      let s = segment.replace(
+        /`?\[((?:POL-\d{3}(?:\s*§\d+\.\d+)?)(?:\s*,\s*POL-\d{3}(?:\s*§\d+\.\d+)?)*)\]`?/g,
+        (_, list) => {
+          const pills = list
+            .split(/\s*,\s*/)
+            .map((c) => `<span class="cite-pill">[${c.trim()}]</span>`)
+            .join(" ");
+          return stash(pills);
+        }
+      );
+      s = s.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${code}</code>`));
       s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
       s = s.replace(/(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)/g, "<em>$1</em>");
-      s = s.replace(/\[(POL-\d{3}(?:\s*§\d+\.\d+)?)\]/g, '<span class="cite-pill">[$1]</span>');
-      s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeSpans[Number(idx)]);
+      s = s.replace(/\u0000TOK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
       return s;
     }
 

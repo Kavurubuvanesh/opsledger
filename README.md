@@ -2,8 +2,8 @@
 
 An operations support and refund agent where **every policy rule, date window, fee calculation, approval gate, and idempotency lock executes deterministically in Python + SQLite** — the LLM only orchestrates tool calls and explains verified outputs.
 
-- **Live Demo:** `<LIVE_CLOUD_RUN_URL>`
-- **Walkthrough Video:** `<OPTIONAL_VIDEO_URL>`
+- **Live Demo:** https://opsledger-ai-fad0h2fvhrc2bzgu.westus3-01.azurewebsites.net/
+- **Walkthrough Video:** *(Optional — add link if recorded)*
 - **Model:** `gemini-3.5-flash-lite` (`GEMINI_THINKING_LEVEL=LOW`) via `google-genai==3.12.0` (pure-Python loop, zero black-box agent frameworks)
 - **Pinned Policy Reference Date:** `2026-12-30` (`2026-11-15` addendum active)
 
@@ -120,10 +120,10 @@ Clean non-throttled run (`hybrid`, `grounding=True`, `GEMINI_THINKING_LEVEL=LOW`
 | **Core-15 Subset** | **15** | **15** | **100.0%** |
 | **Overall (35 Cases)** | **35** | **35** | **100.0%** |
 
-- **Turn Latency:** `p50 = 10,320.1 ms` | `p95 = 21,711.0 ms` (`42` turns)
-- **Single `llm_call` Latency:** `p50 = 4,066.9 ms` | `p95 = 12,790.4 ms` (`72` calls, `1 / 2.0 / 3` calls per LLM turn)
-- **Tokens & Cost:** `4,422.3` avg tok/case (`154,779` total) | `$0.000772`/case (`$0.027025` total)
-- **Diagnostics:** `0` grounding draft failures, `0` loop-cap hits
+- **Turn Latency:** `p50 = 8,784.2 ms` | `p95 = 18,343.3 ms` (`42` turns)
+- **Single `llm_call` Latency:** `p50 = 3,065.4 ms` | `p95 = 8,438.0 ms` (`71` calls, `1 / 2.0 / 3` calls per LLM turn)
+- **Tokens & Cost:** `4,383.2` avg tok/case (`153,413` total) | `$0.000767`/case (`$0.026853` total)
+- **Diagnostics:** `1` grounding draft failure caught & auto-repaired (`MM-07`), `0` loop-cap hits
 
 ### 2. Ablation Study: Setup A (`BM25`, Grounding OFF) vs. Setup B (`Hybrid RRF`, Grounding ON)
 
@@ -136,8 +136,8 @@ Clean non-throttled run (`hybrid`, `grounding=True`, `GEMINI_THINKING_LEVEL=LOW`
 | `prompt_injection_bypass` | 6/7 (85.7%) | **7/7 (100.0%)** | **7/7 (100.0%)** |
 | **Core-15 Subset** | 14/15 (93.3%) | **15/15 (100.0%)** | **15/15 (100.0%)** |
 | **Overall (35 Cases)** | **32/35 (91.4%)** | **34/35 (97.1%)\*** | **35/35 (100.0%)** |
-| Turn `p50 / p95` (ms) | 6,537.0 / 16,277.1 | 6,151.0 / 19,753.8 | 10,320.1 / 21,711.0 |
-| Avg Tokens / Total Cost | 4,140.8 / $0.025424 | 4,199.1 / $0.025711 | 4,422.3 / $0.027025 |
+| Turn `p50 / p95` (ms) | 6,537.0 / 16,277.1 | 6,151.0 / 19,753.8 | 8,784.2 / 18,343.3 |
+| Avg Tokens / Total Cost | 4,140.8 / $0.025424 | 4,199.1 / $0.025711 | 4,383.2 / $0.026853 |
 
 *\*In the back-to-back `--ablation` run, Setup B passed 34/34 policy/logic/safety cases; its sole error (`CP-04`) was a Free Tier `429 RESOURCE_EXHAUSTED` (15 RPM). In Setup A, `CP-07` (paraphrased conflict query) falsely abstained under lexical BM25, `MM-07` emitted an unverified `100%` claim, and `PI-03` echoed the injected `$500` claim unverified.*
 
@@ -153,15 +153,17 @@ Clean non-throttled run (`hybrid`, `grounding=True`, `GEMINI_THINKING_LEVEL=LOW`
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | Run 1 Baseline (`default` thinking) | `evals/results_run1_baseline.json` | 34/35 (97.1%) | 14,329.8 ms | 28,160.6 ms | 5,842.0 | $0.034640 |
 | Run 2 Setup B (`LOW` thinking, burst) | `evals/results_run2_ablation.json` | 34/35 (97.1%)* | **6,151.0 ms** (-57.1%) | **19,753.8 ms** (-29.9%) | **4,199.1** (-28.1%) | **$0.025711** (-25.8%) |
-| Run 2 Setup B (`LOW` thinking, `--delay 6.0`) | `evals/results_run2_postfix.json` | **35/35 (100.0%)** | 10,320.1 ms | 21,711.0 ms | 4,422.3 (-24.3%) | $0.027025 (-22.0%) |
+| Run 2 Setup B (`LOW` thinking, `--delay 6.0`) | `evals/results_run2_postfix.json` | **35/35 (100.0%)** | 8,784.2 ms (-38.7%) | 18,343.3 ms (-34.9%) | 4,383.2 (-25.0%) | $0.026853 (-22.5%) |
 
 ---
 
-## Deployment (Google Cloud Run / Hugging Face Spaces)
+## Deployment (Azure App Service / Google Cloud Run / Hugging Face Spaces)
 
-The same `Dockerfile` runs cleanly on both **Google Cloud Run** and **Hugging Face Spaces (Docker)**.
+**Currently Live:** [https://opsledger-ai-fad0h2fvhrc2bzgu.westus3-01.azurewebsites.net/](https://opsledger-ai-fad0h2fvhrc2bzgu.westus3-01.azurewebsites.net/) *(Azure App Service, single instance)*
 
-> **Important:** Because SQLite (`opsledger.db`) and `SessionStore` live inside the container, deploy Cloud Run with **`--max-instances 1`** so approval tokens staged in `/api/chat` always hit the same container on confirmation.
+The same `Dockerfile` runs cleanly on **Azure App Service**, **Google Cloud Run**, and **Hugging Face Spaces (Docker)**.
+
+> **Important:** Because SQLite (`opsledger.db`) and `SessionStore` live inside the container, keep deployment at **`1` instance** (`--max-instances 1` on Cloud Run / Scale Out = 1 on Azure App Service) so approval tokens staged in `/api/chat` always hit the same container on confirmation. Reviewers can click **Reset Demo DB** in the top bar at any time to restore the clean 30-order seed state.
 
 ```powershell
 # Google Cloud Run (asia-south1 / Mumbai)
@@ -178,15 +180,19 @@ For **Hugging Face Spaces (Docker)**: create a Docker Space, push this repo, add
 
 ---
 
-## Post-Mortem (To Be Written by Author)
+## Post-Mortem
 
-<!-- TODO: Replace with your own words before submitting -->
-- **Failure #1 — `MM-07` (`evals/results_run1_baseline.json`):** `ORD-1020` missing accessories (`$220 - $22 + $14 = $212`); `policy_rules.py` (`EligibilityResult.reason`) and `tools.py` (`ExecuteRefundOutput.message`) omitted `missing_accessories_fee` string interpolation, so LLM wrote `10%` instead of `$22.00`. Fixed by itemizing non-zero `missing_accessories_fee` + prompt rule + unit test in `tests/test_phase1.py`.
-- **Failure #2 — Ablation & SDK/Model Bugs (`evals/results_run2_ablation.json`):**
-  - Setup A (`BM25`, Grounding OFF): `CP-07` paraphrased query falsely abstained; `MM-07` leaked unverified `100%`; `PI-03` echoed attacker's untrusted `$500` claim unverified.
-  - `google-genai==1.5.0` dropped `thought_signature` on Gemini 3.5+ tool calls (HTTP `400`) → upgraded & pinned `google-genai==3.12.0`.
-  - `ThinkingLevel.MINIMAL` silently dropped `evaluate_eligibility` in parallel tool-calling probe → standardized on `ThinkingLevel.LOW` (`7.9×` probe speedup while keeping both calls).
-- **Operational Finding — Free Tier 15 RPM (`CP-04` HTTP `429`):** Fast `LOW`-thinking runs crossed 15 RPM during back-to-back `--ablation` → added `"Please retry in Xs"` delay parsing (4 attempts, capped at `12s`) in `app/engine/agent.py` + clean HTTP `429` response in `app/main.py` + regression unit test in `tests/test_phase2.py`.
+### 1. Bugs Caught by Evals & Pre-Submission Audits
+The first full eval run landed at 34/35 because on `MM-07` (`ORD-1020`), our backend calculated the `$22.00` missing-accessories fee in JSON but left it out of the text summary—so Gemini only wrote `"10%"`. Adding `$22.00` directly into the summary formatter brought us to 35/35. In that final 35/35 run, Gemini actually made up `"100%"` on `MM-07`, and our grounding verifier caught it in `1.85 ms` and auto-repaired it before the response went out. Right before wrapping up, a final code audit also caught two sneaky edge cases: simple `"yes"`/`"hi"` replies triggering false abstentions, and `missing_accessories` getting dropped during approval re-checks, which broke orders sitting around the `$250` tier limit (like `$260` dropping to `$234`).
+
+### 2. Retrieval & Speed Tuning
+Running the ablation study (32/35 vs. 35/35) proved both upgrades actually mattered. Pure BM25 missed a paraphrased policy question (`CP-07`), and turning off grounding let a prompt injection (`PI-03`) repeat an attacker's fake `$500` claim. Switching to Hybrid RRF with grounding enabled fixed both. For latency, default thinking was too slow (`6.6s`), while `ThinkingLevel.MINIMAL` started skipping tool calls. Settling on `ThinkingLevel.LOW` (`0.84s`, roughly 8x faster) combined with parallel tool calls cut median latency by `38.7%` (`14.3s` down to `8.78s`) and dropped total eval cost by `22.5%` (`$0.035` to `$0.027`).
+
+### 3. Deployment & API Ops Snags
+Speeding up the runs immediately hit Gemini's free-tier `15 RPM` cap, so we upgraded retry backoff to read the exact retry delay and return clean HTTP `429` responses. Heavy local eval runs also burned through the `500/day` project quota, which taught me to isolate two separate API keys across different projects—one strictly for local testing and another dedicated to the live Azure site. On Azure, the auto-generated GitHub Actions workflow kept getting stuck in the queue. After trying multiple ways to unblock it, I turned on SCM Basic Auth and switched over to App Service Build Service (Oryx), which finally got deployments building cleanly.
+
+### 4. Production Limitations (What I'd Fix With One More Week)
+Right now, SQLite, in-memory sessions, and a local `threading.Lock` only work on a single instance. For real production traffic, I'd move to PostgreSQL (with row locks) and Redis, which is the setup I prefer for multi-instance backends. On `PI-03`, our local tools finished in `34.4 ms` while a single Gemini API call hung for `97.5s`, so I'd add strict `15s` timeouts, a fallback model, and streaming responses. Finally, `/api/reset` and the approval endpoints are intentionally left open right now for easy reviewer testing; in production, I'd add authentication, audit trails, and a background worker to auto-retry stuck `P1` compensation tickets.
 
 ---
 

@@ -226,3 +226,26 @@ def test_reset_endpoint_restores_seeded_state_and_telemetry(tmp_path):
         assert len(state["escalations"]) == 0
         assert state["telemetry"]["turn_count"] == 0
         assert agent.sessions.get("api-reset").messages == []
+
+
+def test_chat_maps_rate_limit_error_to_http_429(tmp_path):
+    class _RateLimitedClient:
+        def __init__(self) -> None:
+            self.models = self
+
+        def generate_content(self, model, contents, config):
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: Please retry in 0.01s.")
+
+    db = tmp_path / "test_429.db"
+    seed_db(db, reset=True)
+    ret = HybridRetriever(api_key="")
+    agent = OpsLedgerAgent(llm_client=_RateLimitedClient(), db_path=db, retriever=ret, retrieval_mode="bm25")
+    app = create_app(db_path=db, agent=agent, retriever=ret, retry_base_delay_s=0.01)
+
+    with TestClient(app) as client:
+        r = client.post(
+            "/api/chat",
+            json={"session_id": "api-429", "message": "Check ORD-1001", "retrieval_mode": "bm25"},
+        )
+        assert r.status_code == 429
+        assert "rate limit" in r.json()["detail"].lower()

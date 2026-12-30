@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS pending_approvals (
     restocking_fee REAL NOT NULL DEFAULT 0.0,
     shipping_refunded REAL NOT NULL DEFAULT 0.0,
     requires_shipment_cancellation INTEGER NOT NULL DEFAULT 0,
+    missing_accessories INTEGER NOT NULL DEFAULT 0,
     reason TEXT NOT NULL,
     applied_rules_json TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'executed', 'escalated')),
@@ -108,3 +109,8 @@ def db_session(db_path: Path | str | None = None) -> Iterator[sqlite3.Connection
 def init_db(db_path: Path | str | None = None) -> None:
     with db_session(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(pending_approvals)").fetchall()}
+        if "missing_accessories" not in cols:
+            conn.execute(
+                "ALTER TABLE pending_approvals ADD COLUMN missing_accessories INTEGER NOT NULL DEFAULT 0"
+            )

@@ -194,13 +194,30 @@ def _extract_order_id(text: str) -> Optional[str]:
     return match.group(1).upper() if match else None
 
 
+_GREETING_RE = re.compile(r"^\s*(hi|hello|hey|help|good\s+(morning|afternoon|evening))\b", re.I)
+
+
 def _is_orderless_refund_request(text: str) -> bool:
     low = text.lower()
-    return any(k in low for k in ("refund", "return", "cancel", "money back", "my order", "order status", "hello", "hi "))
+    if _GREETING_RE.search(text):
+        return True
+    return any(
+        k in low
+        for k in ("refund", "return", "cancel", "money back", "my order", "order status", "what can you do")
+    )
 
 
 def _references_active_order(text: str) -> bool:
-    low = text.lower()
+    low = text.lower().strip()
+    clean = low.strip(" .!?")
+    if clean in {
+        "yes", "yeah", "yep", "sure", "ok", "okay", "yes please",
+        "go ahead", "proceed", "do it", "confirm", "execute", "execute it",
+        "please do", "please proceed", "submit", "submit it",
+    }:
+        return True
+    if low.startswith(("yes", "go ahead", "proceed", "execute", "please process", "please execute", "what if")):
+        return True
     return any(
         k in low
         for k in (
@@ -209,9 +226,13 @@ def _references_active_order(text: str) -> bool:
             "my order",
             "the order",
             "missing accessories",
+            "missing the",
+            "packaging",
+            "original box",
             "process it",
             "cancel it",
             "refund it",
+            "execute it",
             "approve",
             "what about shipping",
             "still eligible",
@@ -228,6 +249,8 @@ def _looks_like_clarification(text: str) -> bool:
         or "provide your order" in low
         or "which order" in low
         or "share the order" in low
+        or "how can i help" in low
+        or "assist you" in low
     )
 
 
@@ -616,7 +639,10 @@ class OpsLedgerAgent:
                     for out in tool_outputs
                 )
                 is_clarification = ((not tool_outputs) and _looks_like_clarification(draft_text)) or is_not_found
-                abstained_draft = "i don't know" in draft_text.lower()
+                has_policy_resolution_draft = pending_approval is not None or bool(
+                    re.search(r"\bPOL-\d{3}\b", draft_text)
+                )
+                abstained_draft = ("i don't know" in draft_text.lower()) and not has_policy_resolution_draft
                 g_start = time.perf_counter()
                 report = verify_response_grounding(
                     response_text=draft_text,
@@ -685,7 +711,10 @@ class OpsLedgerAgent:
                 + build_grounded_fallback(tool_outputs, retrieval.chunks)
             )
 
-        abstained_final = "i don't know" in final_reply.lower()
+        has_policy_resolution = pending_approval is not None or bool(
+            re.search(r"\bPOL-\d{3}\b", final_reply)
+        )
+        abstained_final = ("i don't know" in final_reply.lower()) and not has_policy_resolution
         if abstained_final and escalation_id is None:
             escalation_id = create_out_of_scope_escalation(user_message, db_path=self.db_path)
             if escalation_id not in final_reply:

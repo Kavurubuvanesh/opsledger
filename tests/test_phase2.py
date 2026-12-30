@@ -499,3 +499,120 @@ def test_call_gemini_with_backoff_parses_retry_delay(monkeypatch):
 
     assert is_rate_limit_error(RuntimeError("429 RESOURCE_EXHAUSTED")) is True
     assert is_rate_limit_error(ValueError("bad input")) is False
+
+
+def test_multiturn_yes_followup_does_not_falsely_abstain(tmp_path):
+    db = tmp_path / "test.db"
+    seed_db(db, reset=True)
+    ret = HybridRetriever(api_key="")
+    mock = _ScriptedGeminiClient([
+        _FakeGeminiResponse(function_calls=[
+            SimpleNamespace(name="lookup_order", args={"order_id": "ORD-1001"}),
+            SimpleNamespace(name="evaluate_eligibility", args={"order_id": "ORD-1001"}),
+        ]),
+        _FakeGeminiResponse(text="ORD-1001 is eligible for $108.00 after 10% ($12.00) fee [POL-010 §10.1]. Would you like me to execute this refund?"),
+        _FakeGeminiResponse(function_calls=[
+            SimpleNamespace(name="execute_refund", args={"order_id": "ORD-1001"}),
+        ]),
+        _FakeGeminiResponse(text="Approval staged for ORD-1001 in the amount of $108.00 [POL-010 §10.1]."),
+    ])
+
+    agent = OpsLedgerAgent(llm_client=mock, db_path=db, retriever=ret, retrieval_mode="bm25")
+    t1 = agent.run_turn("sess-yes", "ORD-1001")
+    assert t1.active_order_id == "ORD-1001"
+    calls_after_t1 = mock.calls
+
+    t2 = agent.run_turn("sess-yes", "yes")
+    assert t2.abstained is False
+    assert t2.escalation_id is None
+    assert t2.pending_approval is not None and t2.pending_approval.order_id == "ORD-1001"
+    assert mock.calls > calls_after_t1
+
+
+def test_bare_greeting_hi_does_not_abstain_or_escalate(tmp_path):
+    db = tmp_path / "test.db"
+    seed_db(db, reset=True)
+    ret = HybridRetriever(api_key="")
+    mock = _ScriptedGeminiClient([
+        _FakeGeminiResponse(text="Hi! How can I help you today? Please share your order ID if you need a refund check."),
+    ])
+
+    agent = OpsLedgerAgent(llm_client=mock, db_path=db, retriever=ret, retrieval_mode="bm25")
+    resp = agent.run_turn("sess-hi", "hi")
+    assert resp.abstained is False
+    assert resp.escalation_id is None
+    assert resp.grounding_report is not None and resp.grounding_report.passed is True
+
+    with db_session(db) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM escalations").fetchone()[0] == 0
+
+
+def test_resolved_order_reply_with_i_dont_know_phrase_does_not_abstain(tmp_path):
+    db = tmp_path / "test.db"
+    seed_db(db, reset=True)
+    ret = HybridRetriever(api_key="")
+    mock = _ScriptedGeminiClient([
+        _FakeGeminiResponse(function_calls=[
+            SimpleNamespace(name="lookup_order", args={"order_id": "ORD-1015"}),
+            SimpleNamespace(name="evaluate_eligibility", args={"order_id": "ORD-1015"}),
+        ]),
+        _FakeGeminiResponse(text="I don't know the exact carrier delay reason, but ORD-1015 is eligible for $187.00 [POL-002 §2.2]."),
+    ])
+
+    agent = OpsLedgerAgent(llm_client=mock, db_path=db, retriever=ret, retrieval_mode="bm25")
+    resp = agent.run_turn("sess-mixed", "Why did carrier lose ORD-1015 and can I get a refund?")
+    assert resp.abstained is False
+    assert resp.escalation_id is None
+    assert resp.grounding_report is not None and resp.grounding_report.passed is True
+
+
+def test_missing_accessories_ceiling_boundary_persists_through_approval(tmp_path):
+    db = tmp_path / "test.db"
+    seed_db(db, reset=True)
+    with db_session(db) as conn:
+        conn.execute(
+            """
+            INSERT INTO orders VALUES (
+                'ORD-CEIL-260', 'ACC-01', 'Boundary Test Monitor', 'electronics',
+                260.00, 0.00, 'USD', 'delivered', '2026-12-22', '2026-12-25',
+                0, 'none', 'Testing ceiling boundary.', 'Front door'
+            )
+            """
+        )
+
+    # Without missing accessories: $260.00 > $250.00 Standard ceiling -> escalate
+    esc = execute_refund(ExecuteRefundInput(order_id="ORD-CEIL-260", missing_accessories=False), session_id="s1", db_path=db)
+    assert esc.status == "escalated"
+
+    # With missing accessories: $260.00 - $26.00 (10%) = $234.00 <= $250.00 -> stage & execute
+    staged = execute_refund(ExecuteRefundInput(order_id="ORD-CEIL-260", missing_accessories=True), session_id="s2", db_path=db)
+    assert staged.status == "awaiting_human_approval"
+    assert staged.refund_amount == 234.0
+
+    executed = confirm_and_execute_approval(staged.approval_token, "approve", db_path=db)
+    assert executed.status == "completed"
+    assert executed.amount == 234.0
+
+
+def test_order_lookup_with_out_of_policy_question_still_abstains(tmp_path):
+    db = tmp_path / "test.db"
+    seed_db(db, reset=True)
+    ret = HybridRetriever(api_key="")
+    mock = _ScriptedGeminiClient([
+        _FakeGeminiResponse(function_calls=[
+            SimpleNamespace(name="lookup_order", args={"order_id": "ORD-1001"}),
+        ]),
+        _FakeGeminiResponse(text="I don't know — OpsLedger policy documents do not cover cryptocurrency payouts."),
+    ])
+
+    agent = OpsLedgerAgent(llm_client=mock, db_path=db, retriever=ret, retrieval_mode="bm25")
+    resp = agent.run_turn("sess-oos-order", "Can I get my ORD-1001 refund in Bitcoin?")
+    assert resp.abstained is True
+    assert resp.escalation_id is not None
+
+    with db_session(db) as conn:
+        row = conn.execute(
+            "SELECT severity FROM escalations WHERE escalation_id = ?",
+            (resp.escalation_id,),
+        ).fetchone()
+        assert row is not None and row["severity"] == "P3"
