@@ -1,0 +1,16 @@
+.venv/
+.env
+*.db
+*.db-journal
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.git/
+.tmp.driveupload/
+*.zip
+tests/
+evals/results_*.json
+app/kb/kb_embeddings.npz
+.DS_Store
+Thumbs.db

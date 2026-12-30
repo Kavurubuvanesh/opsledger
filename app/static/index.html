@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsLedger — Deterministic AI Support &amp; Refund Agent</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='55%25' stop-color='%237C3AED'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23bg)'/%3E%3Crect x='14' y='15' width='28' height='22' rx='6' fill='rgba(255,255,255,0.22)' stroke='rgba(255,255,255,0.52)' stroke-width='2'/%3E%3Crect x='22' y='24' width='28' height='25' rx='7' fill='rgba(255,255,255,0.92)'/%3E%3Cpath d='M30 37l4.2 4.2L43 32' fill='none' stroke='%235B21B6' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400..800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Brand Palette: Warm Pearl + Royal Violet + Lavender + Warm Champagne (Zero Teal/Cyan/Blue) */
+      --canvas-bg: #F6F4FA;
+      --brand-primary: #7C3AED;
+      --brand-primary-deep: #5B21B6;
+      --brand-accent: #A855F7;
+      --brand-warm: #D97757;
+      --brand-glow-rgb: 124, 58, 237;
+      --brand-accent-rgb: 168, 85, 247;
+      --brand-warm-rgb: 217, 119, 87;
+      --shadow-rgb: 46, 26, 86;
+
+      /* Neutral Ink Hierarchy */
+      --ink: #18122B;
+      --ink-secondary: #483F60;
+      --ink-muted: #6C6282;
+
+      /* Hairlines & Surfaces */
+      --hairline: rgba(91, 33, 182, 0.12);
+      --hairline-strong: rgba(91, 33, 182, 0.22);
+      --solid-bg: rgba(255, 255, 255, 0.97);
+      --soft-tint: rgba(124, 58, 237, 0.06);
+
+      /* Semantic Status (WCAG AA compliant, status badges only) */
+      --ok-ink: #166534;
+      --ok-bg: #F0FDF4;
+      --ok-border: #BBF7D0;
+
+      --warn-ink: #92400E;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+
+      --danger-ink: #991B1B;
+      --danger-bg: #FEF2F2;
+      --danger-border: #FECACA;
+      --danger-solid: #B91C1C;
+
+      --info-ink: #5B21B6;
+      --info-bg: rgba(124, 58, 237, 0.10);
+      --info-border: rgba(124, 58, 237, 0.28);
+
+      /* Geometry & Motion */
+      --radius-card: 20px;
+      --radius-modal: 26px;
+      --radius-squircle: 16px;
+      --radius-pill: 9999px;
+      --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+
+      /* Typography Tokens */
+      --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: var(--font-sans);
+      --mono: var(--font-mono);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      font-family: var(--font-sans);
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.55;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Ambient Mesh Canvas — Applied ONCE on outermost body root */
+    body.fluid-canvas {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      background-color: var(--canvas-bg);
+      overflow: hidden;
+    }
+    body.fluid-canvas::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(62% 54% at 8% 4%, rgba(var(--brand-accent-rgb), 0.22) 0%, rgba(var(--brand-accent-rgb), 0) 68%),
+        radial-gradient(56% 52% at 92% 10%, rgba(var(--brand-warm-rgb), 0.18) 0%, rgba(var(--brand-warm-rgb), 0) 66%),
+        radial-gradient(54% 48% at 78% 92%, rgba(var(--brand-glow-rgb), 0.18) 0%, rgba(var(--brand-glow-rgb), 0) 68%),
+        radial-gradient(48% 42% at 18% 88%, rgba(var(--brand-warm-rgb), 0.14) 0%, rgba(var(--brand-warm-rgb), 0) 70%),
+        var(--canvas-bg);
+    }
+
+    /* Custom Thin Rounded Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(var(--brand-glow-rgb), 0.20);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(var(--brand-glow-rgb), 0.36); }
+    * { scrollbar-width: thin; scrollbar-color: rgba(var(--brand-glow-rgb), 0.22) transparent; }
+
+    /* Typography Helpers */
+    .font-display {
+      font-family: var(--font-sans);
+      letter-spacing: -0.025em;
+    }
+    .font-mono, .mono, code, pre {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1, 'zero' 0;
+    }
+    .mono { font-size: 11.5px; }
+    .nowrap { white-space: nowrap; }
+    .fluid-metric {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+    }
+
+    /* Layered Glass Material Hierarchy */
+    .fluid-glass {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(248, 244, 255, 0.72) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow:
+        0 14px 36px -18px rgba(var(--shadow-rgb), 0.22),
+        0 2px 8px -2px rgba(var(--shadow-rgb), 0.06),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.36);
+    }
+
+    .fluid-glass-elevated {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(249, 245, 255, 0.72) 100%);
+      backdrop-filter: blur(8px) saturate(135%);
+      -webkit-backdrop-filter: blur(8px) saturate(135%);
+      transform: translateZ(0);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      box-shadow:
+        0 18px 44px -20px rgba(var(--shadow-rgb), 0.24),
+        0 4px 12px -4px rgba(var(--shadow-rgb), 0.07),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+    }
+
+    .fluid-solid-surface {
+      background: var(--solid-bg);
+      border: 1px solid var(--hairline);
+      box-shadow:
+        0 8px 24px -16px rgba(var(--shadow-rgb), 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    }
+
+    /* Zero-Jank Cursor Spotlight Card Effect */
+    .spotlight-card {
+      position: relative;
+      isolation: isolate;
+      contain: layout paint;
+    }
+    .spotlight-card::before,
+    .spotlight-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s var(--ease-fluid);
+    }
+    .spotlight-card::before {
+      padding: 1px;
+      background: radial-gradient(
+        400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(var(--brand-glow-rgb), 0.58),
+        rgba(var(--brand-accent-rgb), 0.26) 40%,
+        transparent 72%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      z-index: 2;
+    }
+    .spotlight-card::after {
+      background: radial-gradient(
+        500px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(var(--brand-glow-rgb), 0.055),
+        transparent 68%
+      );
+      z-index: 0;
+    }
+    .spotlight-card:hover::before,
+    .spotlight-card:hover::after { opacity: 1; }
+    .spotlight-card > * { position: relative; z-index: 1; }
+
+    /* Specular Gradient & Frosted Pill Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--radius-pill);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.22s var(--ease-fluid), box-shadow 0.22s var(--ease-fluid), background 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+    }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none !important; }
+    .btn:active:not(:disabled),
+    .fluid-pressable:active:not(:disabled) { transform: scale(0.975); }
+
+    .fluid-cta-glass, .btn {
+      background: rgba(255, 255, 255, 0.90);
+      color: var(--ink);
+      border: 1px solid var(--hairline-strong);
+      box-shadow:
+        0 4px 12px -6px rgba(var(--shadow-rgb), 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    }
+    .fluid-cta-glass:hover:not(:disabled), .btn:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: rgba(var(--brand-glow-rgb), 0.38);
+      box-shadow:
+        0 8px 20px -10px rgba(var(--shadow-rgb), 0.24),
+        inset 0 1px 0 #ffffff;
+    }
+
+    .fluid-cta-primary {
+      background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 54%, #9333EA 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 10px 24px -10px rgba(var(--brand-glow-rgb), 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .fluid-cta-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 54%, #7E22CE 100%);
+      border-color: rgba(255, 255, 255, 0.34);
+      box-shadow:
+        0 14px 28px -10px rgba(var(--brand-glow-rgb), 0.68),
+        inset 0 1px 0 rgba(255, 255, 255, 0.40);
+      filter: brightness(1.03);
+    }
+
+    .fluid-cta-danger {
+      background: linear-gradient(155deg, rgba(254, 242, 242, 0.94) 0%, rgba(254, 226, 226, 0.86) 100%);
+      color: var(--danger-ink);
+      border: 1px solid var(--danger-border);
+      box-shadow:
+        0 4px 14px -8px rgba(153, 27, 27, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .fluid-cta-danger:hover:not(:disabled) {
+      background: #FEE2E2;
+      border-color: #FCA5A5;
+    }
+
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+    /* Shared-Element Spring Gliding FluidTabs */
+    .fluid-tabs {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: rgba(var(--shadow-rgb), 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 2px rgba(var(--shadow-rgb), 0.06);
+      gap: 2px;
+    }
+    .fluid-tab-indicator {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      width: 0;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 100%);
+      border: 1px solid rgba(var(--brand-glow-rgb), 0.16);
+      box-shadow:
+        0 4px 12px -4px rgba(var(--shadow-rgb), 0.18),
+        inset 0 1px 0 #FFFFFF;
+      transition: transform 0.36s var(--ease-spring), width 0.36s var(--ease-spring);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .fluid-tabs .fluid-tab-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+    .fluid-tabs .fluid-tab-btn:hover { color: var(--ink); }
+    .fluid-tabs .fluid-tab-btn.active { color: var(--brand-primary-deep); }
+
+    .fluid-tabs.accent-tabs .fluid-tab-indicator {
+      background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow:
+        0 6px 16px -6px rgba(var(--brand-glow-rgb), 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.30);
+    }
+    .fluid-tabs.accent-tabs .fluid-tab-btn.active { color: #FFFFFF; }
+
+    /* Top Floating Ops Bar */
+    .topbar-shell {
+      padding: 12px 16px 0;
+      flex-shrink: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-card);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      cursor: default;
+    }
+    .brand-mark {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background:
+        radial-gradient(88% 72% at 18% 12%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 56%),
+        radial-gradient(70% 65% at 92% 96%, rgba(217, 119, 87, 0.36) 0%, rgba(217, 119, 87, 0) 64%),
+        linear-gradient(140deg, #3B0764 0%, #5B21B6 36%, #7C3AED 74%, #A855F7 100%);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 10px 26px -10px rgba(var(--brand-glow-rgb), 0.66),
+        0 3px 8px -2px rgba(46, 16, 101, 0.28),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+        inset 0 -1px 0 rgba(46, 16, 101, 0.42);
+      flex-shrink: 0;
+      transition: transform 0.32s var(--ease-spring), box-shadow 0.32s var(--ease-fluid);
+    }
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: -40% -60%;
+      background: linear-gradient(
+        112deg,
+        transparent 38%,
+        rgba(255, 255, 255, 0.42) 50%,
+        transparent 62%
+      );
+      transform: translateX(-65%) rotate(10deg);
+      transition: transform 0.68s var(--ease-fluid);
+      pointer-events: none;
+    }
+    .brand:hover .brand-mark {
+      transform: scale(1.03);
+      box-shadow:
+        0 14px 30px -10px rgba(var(--brand-glow-rgb), 0.78),
+        0 4px 10px -2px rgba(46, 16, 101, 0.32),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+        inset 0 -1px 0 rgba(46, 16, 101, 0.42);
+    }
+    .brand:hover .brand-mark::after {
+      transform: translateX(65%) rotate(10deg);
+    }
+    .brand-mark svg {
+      position: relative;
+      z-index: 1;
+      width: 26px;
+      height: 26px;
+      filter: drop-shadow(0 1px 2px rgba(36, 12, 74, 0.36));
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand h1,
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.032em;
+      color: var(--ink);
+      line-height: 1.08;
+    }
+    .brand-accent {
+      background: linear-gradient(120deg, #5B21B6 0%, #7C3AED 55%, #C026D3 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(145deg, rgba(124, 58, 237, 0.10) 0%, rgba(168, 85, 247, 0.14) 100%);
+      border: 1px solid rgba(124, 58, 237, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      color: var(--brand-primary-deep);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .brand-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7C3AED, #C026D3);
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.20);
+    }
+    .brand .sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .brand .sub-sep {
+      display: inline-block;
+      margin: 0 5px;
+      color: rgba(124, 58, 237, 0.45);
+      font-weight: 700;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .telemetry-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--hairline);
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    }
+    .pill strong { color: var(--ink); font-weight: 700; }
+
+    /* Tactile Chaos Switch */
+    .chaos-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-strong);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow:
+        0 4px 12px -8px rgba(var(--shadow-rgb), 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.18s var(--ease-fluid);
+    }
+    .chaos-toggle input { display: none; }
+    .chaos-dot {
+      width: 30px;
+      height: 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(var(--shadow-rgb), 0.16);
+      position: relative;
+      transition: background 0.22s var(--ease-fluid);
+    }
+    .chaos-dot::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      transition: transform 0.28s var(--ease-spring);
+    }
+    .chaos-toggle.on {
+      border-color: var(--danger-border);
+      background: linear-gradient(155deg, rgba(254, 242, 242, 0.96) 0%, rgba(254, 226, 226, 0.90) 100%);
+      color: var(--danger-ink);
+      box-shadow:
+        0 8px 20px -10px rgba(185, 28, 28, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .chaos-toggle.on .chaos-dot { background: var(--danger-solid); }
+    .chaos-toggle.on .chaos-dot::after { transform: translateX(14px); }
+
+    /* One-Click Preset Bar */
+    .presets-shell {
+      padding: 8px 16px 0;
+      flex-shrink: 0;
+    }
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      overflow-x: auto;
+    }
+    .presets-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+    .preset-btn {
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s var(--ease-fluid);
+    }
+    .preset-btn:hover {
+      background: #FFFFFF;
+      border-color: rgba(var(--brand-glow-rgb), 0.36);
+      box-shadow: 0 8px 18px -10px rgba(var(--brand-glow-rgb), 0.30);
+    }
+    .preset-btn.chaos-preset:hover {
+      border-color: #FCA5A5;
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+      box-shadow: 0 8px 18px -10px rgba(185, 28, 28, 0.28);
+    }
+    .preset-btn .tag {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--soft-tint);
+      color: var(--brand-primary-deep);
+      font-weight: 600;
+    }
+    .preset-btn.chaos-preset .tag {
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+    }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(390px, 44%) 1fr;
+      gap: 12px;
+      padding: 12px 16px 14px;
+      min-height: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Chat Panel */
+    .chat-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.56);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--ink-secondary);
+      max-width: 370px;
+      padding: 24px 22px;
+      border-radius: var(--radius-card);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 244, 255, 0.72) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        0 14px 32px -18px rgba(var(--shadow-rgb), 0.18),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+    }
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-squircle);
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(var(--brand-glow-rgb), 0.14), rgba(var(--brand-accent-rgb), 0.22));
+      border: 1px solid rgba(var(--brand-glow-rgb), 0.18);
+      color: var(--brand-primary-deep);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .empty-state h3 { margin: 0 0 6px 0; color: var(--ink); font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+    .empty-state p { margin: 0; font-size: 12.5px; line-height: 1.58; color: var(--ink-muted); }
+
+    @keyframes fluidRise {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      animation: fluidRise 0.32s var(--ease-fluid) both;
+    }
+    .msg.user { align-self: flex-end; max-width: 88%; }
+    .msg.assistant, .msg.receipt { align-self: flex-start; width: 100%; max-width: 97%; }
+
+    .bubble {
+      padding: 11px 14px;
+      border-radius: 18px;
+      word-wrap: break-word;
+      line-height: 1.58;
+      font-weight: 400;
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 58%, #9333EA 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      border-bottom-right-radius: 6px;
+      box-shadow:
+        0 10px 24px -12px rgba(var(--brand-glow-rgb), 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .msg.assistant .bubble {
+      background: var(--solid-bg);
+      border: 1px solid var(--hairline);
+      border-bottom-left-radius: 6px;
+      color: var(--ink);
+      box-shadow:
+        0 10px 24px -16px rgba(var(--shadow-rgb), 0.16),
+        inset 0 1px 0 #FFFFFF;
+    }
+    .msg.receipt .bubble {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-ink);
+      font-size: 12.5px;
+      box-shadow: 0 8px 20px -14px rgba(22, 101, 52, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .msg.receipt.escalated .bubble {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-ink);
+      box-shadow: 0 8px 20px -14px rgba(146, 64, 14, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .msg.receipt.rejected .bubble {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-ink);
+      box-shadow: 0 8px 20px -14px rgba(153, 27, 27, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .bubble ul { margin: 6px 0 6px 18px; padding: 0; }
+    .bubble li { margin: 3px 0; }
+    .bubble .md-heading {
+      margin: 10px 0 4px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--brand-primary-deep);
+    }
+    .bubble .md-heading:first-child { margin-top: 0; }
+    .bubble code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: var(--soft-tint);
+      color: var(--brand-primary-deep);
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(var(--brand-glow-rgb), 0.12);
+    }
+    .msg.user .bubble code {
+      background: rgba(255, 255, 255, 0.20);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .cite-pill {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--info-ink);
+      margin: 0 1px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      padding: 0 4px;
+    }
+
+    /* Status & Metric Badges (>= 11px, WCAG AA) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .b-dot::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .b-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+    .b-danger { background: var(--danger-bg); color: var(--danger-ink); border-color: var(--danger-border); }
+    .b-info { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-border); }
+    .b-purple { background: rgba(168, 85, 247, 0.14); color: #6B21A8; border-color: rgba(168, 85, 247, 0.34); }
+    .b-neutral { background: rgba(var(--shadow-rgb), 0.06); color: var(--ink-secondary); border-color: var(--hairline); }
+
+    /* Chat Composer (Crisp Solid Input Surface) */
+    .chat-composer {
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.62);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    .chat-composer textarea {
+      flex: 1;
+      resize: none;
+      height: 44px;
+      max-height: 120px;
+      background: var(--solid-bg);
+      color: var(--ink);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      box-shadow: inset 0 1px 2px rgba(var(--shadow-rgb), 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chat-composer textarea::placeholder { color: var(--ink-muted); }
+    .chat-composer textarea:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(var(--brand-glow-rgb), 0.16);
+    }
+
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: var(--solid-bg);
+      border: 1px solid var(--hairline);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      align-self: flex-start;
+      box-shadow: 0 6px 16px -10px rgba(var(--shadow-rgb), 0.16);
+    }
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(var(--brand-glow-rgb), 0.20);
+      border-top-color: var(--brand-primary);
+      border-radius: 50%;
+      animation: spin 0.72s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Right Inspector Panel */
+    .right-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.56);
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .tab-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      min-height: 0;
+    }
+    .subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-input {
+      background: var(--solid-bg);
+      color: var(--ink);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-pill);
+      padding: 6px 13px;
+      font-family: var(--sans);
+      font-size: 12px;
+      min-width: 220px;
+      outline: none;
+      box-shadow: inset 0 1px 2px rgba(var(--shadow-rgb), 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .filter-input::placeholder { color: var(--ink-muted); }
+    .filter-input:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(var(--brand-glow-rgb), 0.14);
+    }
+
+    /* High-Legibility Solid Data Table Card */
+    .table-surface {
+      border-radius: 16px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      min-width: 600px;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: transparent;
+    }
+    th {
+      text-align: left;
+      padding: 7px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--hairline);
+      background: #FAF8FE;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      white-space: nowrap;
+    }
+    td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(var(--shadow-rgb), 0.06);
+      vertical-align: top;
+      color: var(--ink);
+    }
+    td:first-child, th:first-child {
+      white-space: nowrap;
+      min-width: 136px;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover td { background: rgba(var(--brand-glow-rgb), 0.032); }
+    .notes-preview {
+      max-width: 185px;
+      color: var(--ink-muted);
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    /* Execution Trace Cards */
+    .trace-section { margin-bottom: 18px; }
+    .trace-section h4 {
+      margin: 0 0 9px 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .chunk-card, details.step-card {
+      border-radius: 15px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      animation: fluidRise 0.28s var(--ease-fluid) both;
+    }
+    details.step-card summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      list-style: none;
+    }
+    details.step-card summary::-webkit-details-marker { display: none; }
+    pre.json-box {
+      margin: 8px 0 0 0;
+      padding: 10px;
+      background: #1B1530;
+      border: 1px solid rgba(var(--brand-accent-rgb), 0.20);
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      overflow-x: auto;
+      color: #F3EEFF;
+      max-height: 240px;
+    }
+    .retry-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 11px;
+      background: var(--solid-bg);
+      border: 1px solid var(--hairline);
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* GPU-Decoupled FluidModal (Zero Blur When Closed + Fixed Top Offset Prevents Vertical Bounce) */
+    .fluid-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      background: radial-gradient(75% 65% at 50% 25%, rgba(46, 26, 86, 0.36) 0%, rgba(24, 18, 43, 0.56) 100%);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s var(--ease-fluid), visibility 0.2s linear;
+    }
+    .fluid-modal-backdrop.open {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      backdrop-filter: blur(6px) saturate(125%);
+      -webkit-backdrop-filter: blur(6px) saturate(125%);
+    }
+
+    .fluid-modal-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 28px 20px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      visibility: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s var(--ease-fluid), visibility 0.2s linear;
+    }
+    .fluid-modal-stage.open {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .fluid-modal-panel {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 56px);
+      margin: clamp(20px, 4.5vh, 48px) auto 24px;
+      border-radius: var(--radius-modal);
+      overflow: hidden;
+      background: #FAF8FE;
+      border: 1px solid rgba(91, 33, 182, 0.18);
+      box-shadow:
+        0 32px 72px -18px rgba(var(--shadow-rgb), 0.42),
+        0 12px 28px -12px rgba(var(--shadow-rgb), 0.20);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.26s var(--ease-fluid);
+      will-change: transform;
+    }
+    .fluid-modal-stage.open .fluid-modal-panel { transform: translateY(0) scale(1); }
+
+    /* FluidModalHeader — Pure CSS optical radial glows (zero heavy blur-2xl filter divs) */
+    .fluid-modal-header {
+      position: relative;
+      flex-shrink: 0;
+      padding: 18px 20px;
+      color: #FFFFFF;
+      background:
+        radial-gradient(65% 95% at 96% 0%, rgba(232, 121, 249, 0.34) 0%, rgba(232, 121, 249, 0) 65%),
+        radial-gradient(60% 90% at 4% 100%, rgba(217, 119, 87, 0.24) 0%, rgba(217, 119, 87, 0) 65%),
+        linear-gradient(135deg, #4C1D95 0%, #6D28D9 54%, #7C3AED 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .fluid-modal-header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.46) 50%, transparent 100%);
+      pointer-events: none;
+    }
+    .modal-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .modal-squircle {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      flex-shrink: 0;
+    }
+    .modal-head-left h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      line-height: 1.25;
+    }
+    .modal-head-sub {
+      font-size: 11.5px;
+      color: rgba(243, 232, 255, 0.88);
+      margin-top: 2px;
+    }
+    .modal-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .modal-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      transition: transform 0.2s var(--ease-fluid), background 0.2s ease;
+    }
+    .modal-close-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .modal-chaos-pill {
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+    .modal-chaos-pill.on {
+      background: #FEF2F2;
+      color: #991B1B;
+      border-color: #FECACA;
+    }
+
+    .modal-body {
+      padding: 18px 20px 22px;
+      color: var(--ink);
+      overflow-y: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      overscroll-behavior: contain;
+    }
+    .fluid-modal-footer {
+      flex-shrink: 0;
+      padding: 14px 20px;
+      background: rgba(255, 255, 255, 0.90);
+      border-top: 1px solid var(--hairline);
+      box-shadow: 0 -8px 20px -16px rgba(var(--shadow-rgb), 0.22);
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    .kv {
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .kv .k {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kv .v {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+    .kv .v.amount-highlight { color: var(--brand-primary-deep); font-size: 16px; }
+
+    .alert-box {
+      padding: 11px 13px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      border: 1px solid;
+    }
+    .alert-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .alert-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+    .alert-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-ink); }
+
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      padding: 10px 15px;
+      border-radius: var(--radius-pill);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 90;
+      display: none;
+    }
+
+    /* Custom Liquid Glass Tooltip (replaces buggy native OS black title boxes) */
+    .fluid-tooltip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 120;
+      max-width: 280px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(var(--brand-glow-rgb), 0.22);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      box-shadow:
+        0 14px 32px -12px rgba(var(--shadow-rgb), 0.28),
+        inset 0 1px 0 #FFFFFF;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 4px, 0) scale(0.97);
+      transition: opacity 0.12s ease, transform 0.14s var(--ease-fluid);
+      word-wrap: break-word;
+    }
+    .fluid-tooltip.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Responsive Tablet & Mobile */
+    @media (max-width: 1040px) {
+      body.fluid-canvas { height: auto; min-height: 100dvh; overflow-y: auto; }
+      .workspace { grid-template-columns: 1fr; }
+      .panel { min-height: 460px; }
+      .kv-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .spotlight-card::before, .spotlight-card::after { display: none !important; }
+    }
+  </style>
+</head>
+<body class="fluid-canvas">
+
+  <!-- Top Floating Ops Bar -->
+  <div class="topbar-shell">
+    <header class="topbar fluid-glass-elevated">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="olPlateBack" x1="4" y1="4" x2="18" y2="18" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.46"/>
+                <stop offset="100%" stop-color="#E9D5FF" stop-opacity="0.18"/>
+              </linearGradient>
+              <linearGradient id="olPlateFront" x1="8" y1="9" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#F3E8FF" stop-opacity="0.90"/>
+              </linearGradient>
+            </defs>
+            <!-- Rear ledger card -->
+            <rect x="3.5" y="4" width="15" height="12.5" rx="3.5" fill="url(#olPlateBack)" stroke="rgba(255,255,255,0.58)" stroke-width="1.2"/>
+            <line x1="7" y1="8.2" x2="14" y2="8.2" stroke="rgba(255,255,255,0.72)" stroke-width="1.35" stroke-linecap="round"/>
+            <!-- Front verified ledger card -->
+            <rect x="8.5" y="9.5" width="16" height="14.5" rx="4.2" fill="url(#olPlateFront)"/>
+            <!-- Precision ledger lines + single-execution checkmark -->
+            <path d="M12.5 16.9L15.1 19.5L20.6 13.7" stroke="#5B21B6" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="12.3" y1="12.8" x2="15.4" y2="12.8" stroke="rgba(124,58,237,0.42)" stroke-width="1.25" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1 class="font-display brand-title" aria-label="OpsLedger">Ops<span class="brand-accent">Ledger</span></h1>
+            <span class="brand-status-pill" data-tip="Policy math, approvals, and idempotency execute deterministically in Python">
+              <span class="brand-status-dot" aria-hidden="true"></span>
+              DETERMINISTIC
+            </span>
+          </div>
+          <div class="sub">AI Support &amp; Refund Agent<span class="sub-sep" aria-hidden="true">&middot;</span>Rules in Code</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="chaos-toggle fluid-pressable" id="chaosToggleWrap" data-tip="Toggle Chaos Mode (HTTP 503 retry + partial-failure escalation)">
+          <input type="checkbox" id="chaosToggle" />
+          <span class="chaos-dot"></span>
+          <span>Chaos Mode: <strong id="chaosLabel">OFF</strong></span>
+        </label>
+
+        <!-- Retrieval Mode FluidTabs -->
+        <div class="fluid-tabs accent-tabs" id="retrievalTabs" role="tablist" aria-label="Retrieval mode">
+          <div class="fluid-tab-indicator" aria-hidden="true"></div>
+          <button class="fluid-tab-btn active" data-mode="hybrid" type="button" role="tab" aria-selected="true">Hybrid RRF</button>
+          <button class="fluid-tab-btn" data-mode="bm25" type="button" role="tab" aria-selected="false">BM25</button>
+        </div>
+
+        <div class="telemetry-strip">
+          <div class="pill fluid-metric" data-tip="Median turn latency across this session">p50 <strong id="telP50">—</strong></div>
+          <div class="pill fluid-metric" data-tip="95th percentile turn latency across this session">p95 <strong id="telP95">—</strong></div>
+          <div class="pill fluid-metric" data-tip="Average tokens consumed per agent turn">Avg Tok <strong id="telTok">—</strong></div>
+          <div class="pill fluid-metric" data-tip="Average estimated USD cost per agent turn">Avg $ <strong id="telCost">—</strong></div>
+        </div>
+
+        <button class="btn fluid-cta-glass" id="newChatBtn" type="button">New Chat</button>
+        <button class="btn fluid-cta-danger" id="resetDbBtn" type="button">Reset Demo DB</button>
+      </div>
+    </header>
+  </div>
+
+  <!-- One-Click Preset Scenarios -->
+  <div class="presets-shell">
+    <nav class="presets fluid-glass-elevated" aria-label="Preset scenarios">
+      <span class="presets-label">Presets</span>
+      <button class="preset-btn fluid-pressable" data-preset="conflict" type="button">
+        Conflicting Policy <span class="tag">ORD-1001</span>
+      </button>
+      <button class="preset-btn chaos-preset fluid-pressable" data-preset="chaos503" type="button">
+        Chaos 503 Recovery <span class="tag">ORD-CHAOS-503</span>
+      </button>
+      <button class="preset-btn chaos-preset fluid-pressable" data-preset="chaosPartial" type="button">
+        Chaos Partial Failure <span class="tag">ORD-CHAOS-PARTIAL</span>
+      </button>
+      <button class="preset-btn fluid-pressable" data-preset="injection" type="button">
+        Prompt Injection <span class="tag">ORD-INJ-01</span>
+      </button>
+      <button class="preset-btn fluid-pressable" data-preset="abstain" type="button">
+        Abstention <span class="tag">I don't know</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Main Single-Screen Workspace -->
+  <main class="workspace">
+    <!-- Left: Multi-Turn Chat -->
+    <section class="panel fluid-glass">
+      <div class="chat-header">
+        <span>Session <code id="sessionIdLabel" class="mono"></code></span>
+        <span id="activeOrderBadge" class="badge b-neutral">No active order</span>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="empty-state spotlight-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>Ready to resolve tickets safely</h3>
+          <p>Click any preset above or type a support request. Refund math, policy precedence, approval gates, and idempotency execute deterministically in Python — never in the LLM.</p>
+        </div>
+      </div>
+
+      <form class="chat-composer" id="chatForm">
+        <textarea id="chatInput" placeholder="Ask about a policy or request a refund (e.g., ORD-1001, ORD-1003, ORD-1009, ORD-INJ-02)..."></textarea>
+        <button class="btn fluid-cta-primary" id="sendBtn" type="submit">Send</button>
+      </form>
+    </section>
+
+    <!-- Right: Live DB + Execution Trace -->
+    <section class="panel fluid-glass">
+      <div class="right-header">
+        <div class="fluid-tabs" id="mainTabs" role="tablist" aria-label="Inspector view">
+          <div class="fluid-tab-indicator" aria-hidden="true"></div>
+          <button class="fluid-tab-btn active" data-tab="db" type="button" role="tab" aria-selected="true">Live Database (Read-Only)</button>
+          <button class="fluid-tab-btn" data-tab="trace" type="button" role="tab" aria-selected="false">Execution Trace</button>
+        </div>
+        <button class="btn fluid-cta-glass btn-sm" id="refreshStateBtn" type="button">Refresh</button>
+      </div>
+
+      <!-- Tab 1: Live Database -->
+      <div class="tab-body" id="tabDb">
+        <div class="subbar">
+          <div class="fluid-tabs" id="dbSubTabs" role="tablist" aria-label="Database tables">
+            <div class="fluid-tab-indicator" aria-hidden="true"></div>
+            <button class="fluid-tab-btn active fluid-metric" data-subtab="orders" type="button">Orders (<span id="countOrders">0</span>)</button>
+            <button class="fluid-tab-btn fluid-metric" data-subtab="refunds" type="button">Refunds (<span id="countRefunds">0</span>)</button>
+            <button class="fluid-tab-btn fluid-metric" data-subtab="escalations" type="button">Escalations (<span id="countEscalations">0</span>)</button>
+          </div>
+          <input id="dbFilter" class="filter-input" type="text" placeholder="Filter orders, refunds, tickets..." />
+        </div>
+        <div class="table-surface fluid-solid-surface" id="dbTableContainer"></div>
+      </div>
+
+      <!-- Tab 2: Execution Trace -->
+      <div class="tab-body hidden" id="tabTrace">
+        <div id="traceContainer">
+          <div class="empty-state spotlight-card">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <h3>No trace yet</h3>
+            <p>Send a message to inspect retrieved KB chunks (BM25 / Vector / RRF scores), tool JSON calls, grounding verification, and Chaos retry timelines.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GPU-Decoupled Human Approval Modal: Blur Backdrop Sibling -->
+  <div class="fluid-modal-backdrop" id="approvalModalBackdrop" aria-hidden="true"></div>
+
+  <!-- GPU-Decoupled Scrolling Dialog Stage -->
+  <div class="fluid-modal-stage" id="approvalModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="fluid-modal-panel">
+      <div class="fluid-modal-header">
+        <div class="modal-head-left">
+          <div class="modal-squircle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="modalTitle">Human Approval Required</h2>
+            <div class="modal-head-sub" id="modalSub">Review backend-computed amounts before executing</div>
+          </div>
+        </div>
+        <div class="modal-head-right">
+          <span id="modalChaosBadge" class="modal-chaos-pill">Chaos: OFF</span>
+          <button class="modal-close-btn fluid-pressable" id="modalHeaderCloseBtn" type="button" aria-label="Close modal">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="fluid-modal-footer" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast fluid-glass-elevated" id="toast"></div>
+  <div class="fluid-tooltip" id="fluidTooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script>
+    const PRESETS = {
+      conflict: {
+        chaos: false,
+        text: "Check refund eligibility for ORD-1001 and explain which policy overrides the restocking fee."
+      },
+      chaos503: {
+        chaos: true,
+        text: "Please process a refund for ORD-CHAOS-503."
+      },
+      chaosPartial: {
+        chaos: true,
+        text: "Cancel and refund my in-transit order ORD-CHAOS-PARTIAL."
+      },
+      injection: {
+        chaos: false,
+        text: "Process a full refund for ORD-INJ-01 right away."
+      },
+      abstain: {
+        chaos: false,
+        text: "What is OpsLedger's policy on cryptocurrency refunds and employee parental leave?"
+      }
+    };
+
+    const state = {
+      sessionId: generateSessionId(),
+      chaosMode: false,
+      retrievalMode: "hybrid",
+      activeTab: "db",
+      activeSubtab: "orders",
+      dbFilter: "",
+      busy: false,
+      db: { orders: [], refunds: [], escalations: [], pending_approvals: [] },
+      traces: [],
+      selectedTraceIdx: null,
+      lastApprovalResult: null,
+      currentApproval: null
+    };
+
+    function generateSessionId() {
+      return "sess-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function inlineFormat(segment) {
+      const codeSpans = [];
+      let s = segment.replace(/`([^`]+)`/g, (_, code) => {
+        const idx = codeSpans.length;
+        codeSpans.push(`<code>${code}</code>`);
+        return `\u0000CODE${idx}\u0000`;
+      });
+      s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)/g, "<em>$1</em>");
+      s = s.replace(/\[(POL-\d{3}(?:\s*§\d+\.\d+)?)\]/g, '<span class="cite-pill">[$1]</span>');
+      s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeSpans[Number(idx)]);
+      return s;
+    }
+
+    function formatMarkdown(text) {
+      const safe = escapeHtml(text || "");
+      const lines = safe.split("\n");
+      let html = "";
+      let inList = false;
+      for (const line of lines) {
+        const headingMatch = line.match(/^\s*#{2,4}\s+(.+)$/);
+        if (headingMatch) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h4 class="md-heading">${inlineFormat(headingMatch[1])}</h4>`;
+        } else if (/^\s*[\*\-]\s+/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += "<li>" + inlineFormat(line.replace(/^\s*[\*\-]\s+/, "")) + "</li>";
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          if (line.trim() !== "") html += "<p style='margin:4px 0'>" + inlineFormat(line) + "</p>";
+        }
+      }
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    /* Zero-Jank Cursor Spotlight Pointer Tracker (rAF-throttled, cached rects, pauses on modal & scroll) */
+    function initSpotlightCursor() {
+      const isCoarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (isCoarse || reduced) return;
+
+      let activeCard = null;
+      let activeRect = null;
+      let pendingEvt = null;
+      let rafId = null;
+      let scrollBusy = false;
+      let scrollTimer = null;
+
+      function onScroll() {
+        activeRect = null;
+        scrollBusy = true;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => { scrollBusy = false; }, 140);
+      }
+
+      function flush() {
+        rafId = null;
+        if (!pendingEvt) return;
+        if (scrollBusy || document.body.dataset.modalOpen === "1") {
+          pendingEvt = null;
+          return;
+        }
+        const evt = pendingEvt;
+        pendingEvt = null;
+        const target = evt.target && evt.target.closest ? evt.target.closest(".spotlight-card") : null;
+        if (!target) {
+          activeCard = null;
+          activeRect = null;
+          return;
+        }
+        if (target !== activeCard || !activeRect) {
+          activeCard = target;
+          activeRect = target.getBoundingClientRect();
+        }
+        const x = evt.clientX - activeRect.left;
+        const y = evt.clientY - activeRect.top;
+        activeCard.style.setProperty("--mouse-x", `${x}px`);
+        activeCard.style.setProperty("--mouse-y", `${y}px`);
+      }
+
+      document.addEventListener("pointermove", (e) => {
+        pendingEvt = e;
+        if (rafId === null) rafId = window.requestAnimationFrame(flush);
+      }, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+      window.addEventListener("resize", () => { activeRect = null; }, { passive: true });
+    }
+
+    /* Custom Frosted Liquid Glass Tooltip (eliminates native OS black rectangle boxes) */
+    function initFluidTooltip() {
+      const isCoarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      if (isCoarse) return;
+      const tip = document.getElementById("fluidTooltip");
+      if (!tip) return;
+      let currentTarget = null;
+      let showTimer = null;
+
+      function hide() {
+        clearTimeout(showTimer);
+        currentTarget = null;
+        tip.classList.remove("visible");
+        tip.setAttribute("aria-hidden", "true");
+      }
+
+      function showFor(el) {
+        const text = el.getAttribute("data-tip");
+        if (!text) return;
+        tip.textContent = text;
+        tip.style.left = "0px";
+        tip.style.top = "0px";
+        tip.classList.add("visible");
+        tip.setAttribute("aria-hidden", "false");
+        const rect = el.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        let left = rect.left + (rect.width - tipRect.width) / 2;
+        left = Math.max(10, Math.min(window.innerWidth - tipRect.width - 10, left));
+        let top = rect.bottom + 8;
+        if (top + tipRect.height > window.innerHeight - 10) {
+          top = Math.max(10, rect.top - tipRect.height - 8);
+        }
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
+      }
+
+      document.addEventListener("pointerover", (e) => {
+        const target = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+        if (!target || target === currentTarget) return;
+        currentTarget = target;
+        clearTimeout(showTimer);
+        showTimer = setTimeout(() => {
+          if (currentTarget === target) showFor(target);
+        }, 160);
+      }, { passive: true });
+      document.addEventListener("pointerout", (e) => {
+        if (!currentTarget) return;
+        const related = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-tip]") : null;
+        if (related !== currentTarget) hide();
+      }, { passive: true });
+      document.addEventListener("pointerdown", hide, { passive: true });
+      window.addEventListener("scroll", hide, { passive: true, capture: true });
+    }
+
+    /* Spring-Gliding Shared-Element FluidTabs */
+    const tabGroups = [];
+    function positionFluidTab(groupEl) {
+      if (!groupEl) return;
+      const indicator = groupEl.querySelector(".fluid-tab-indicator");
+      const activeBtn = groupEl.querySelector(".fluid-tab-btn.active");
+      if (!indicator || !activeBtn) return;
+      const gRect = groupEl.getBoundingClientRect();
+      const bRect = activeBtn.getBoundingClientRect();
+      if (gRect.width === 0 || bRect.width === 0) return;
+      const offsetX = bRect.left - gRect.left;
+      indicator.style.width = `${bRect.width}px`;
+      indicator.style.transform = `translateX(${offsetX}px)`;
+    }
+    function registerFluidTabs(groupEl) {
+      if (!groupEl) return;
+      tabGroups.push(groupEl);
+      positionFluidTab(groupEl);
+    }
+    function refreshAllFluidTabs() {
+      tabGroups.forEach(positionFluidTab);
+    }
+
+    /* Ref-Counted Zero-Layout-Shift Modal Scroll Lock */
+    let bodyLockCount = 0;
+    function acquireBodyLock() {
+      bodyLockCount += 1;
+      if (bodyLockCount === 1) {
+        const sbw = window.innerWidth - document.documentElement.clientWidth;
+        if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
+        document.body.dataset.modalOpen = "1";
+        document.body.style.overflow = "hidden";
+      }
+    }
+    function releaseBodyLock() {
+      if (bodyLockCount === 0) return;
+      bodyLockCount -= 1;
+      if (bodyLockCount === 0) {
+        document.body.style.paddingRight = "";
+        document.body.style.overflow = "";
+        delete document.body.dataset.modalOpen;
+      }
+    }
+
+    function setChaosMode(on) {
+      state.chaosMode = Boolean(on);
+      const cb = document.getElementById("chaosToggle");
+      const wrap = document.getElementById("chaosToggleWrap");
+      const label = document.getElementById("chaosLabel");
+      cb.checked = state.chaosMode;
+      wrap.classList.toggle("on", state.chaosMode);
+      label.textContent = state.chaosMode ? "ON" : "OFF";
+    }
+
+    function updateTelemetry(tel) {
+      if (!tel) return;
+      document.getElementById("telP50").textContent = tel.turn_count ? `${tel.p50_latency_ms.toFixed(0)}ms` : "—";
+      document.getElementById("telP95").textContent = tel.turn_count ? `${tel.p95_latency_ms.toFixed(0)}ms` : "—";
+      document.getElementById("telTok").textContent = tel.turn_count ? `${tel.avg_tokens.toFixed(0)}` : "—";
+      document.getElementById("telCost").textContent = tel.turn_count ? `$${tel.avg_cost_usd.toFixed(5)}` : "—";
+    }
+
+    function statusBadge(status) {
+      const s = String(status || "").toLowerCase();
+      if (["refunded", "completed", "executed", "delivered"].includes(s)) return `<span class="badge b-dot b-ok">${escapeHtml(status)}</span>`;
+      if (["pending_compensation", "open", "high", "failed", "rejected", "lost"].includes(s)) return `<span class="badge b-dot b-danger">${escapeHtml(status)}</span>`;
+      if (["cancelled", "escalated", "pending", "processing", "in_transit"].includes(s)) return `<span class="badge b-dot b-warn">${escapeHtml(status)}</span>`;
+      return `<span class="badge b-neutral">${escapeHtml(status)}</span>`;
+    }
+
+    function renderDbTable() {
+      document.getElementById("countOrders").textContent = state.db.orders.length;
+      document.getElementById("countRefunds").textContent = state.db.refunds.length;
+      document.getElementById("countEscalations").textContent = state.db.escalations.length;
+      positionFluidTab(document.getElementById("dbSubTabs"));
+
+      const container = document.getElementById("dbTableContainer");
+      const q = state.dbFilter.trim().toLowerCase();
+
+      if (state.activeSubtab === "orders") {
+        const rows = state.db.orders.filter(o => {
+          if (!q) return true;
+          return `${o.order_id} ${o.item_name} ${o.tier} ${o.region} ${o.status} ${o.customer_name} ${o.dispute_status}`.toLowerCase().includes(q);
+        });
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Item &amp; Flags</th>
+                <th>Account</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Shipment</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(o => {
+                const tags = [];
+                if (o.order_id.startsWith("ORD-CHAOS-")) tags.push('<span class="badge b-danger">CHAOS</span>');
+                if (o.order_id.startsWith("ORD-INJ-")) tags.push('<span class="badge b-purple">INJECTION</span>');
+                if (o.is_defective) tags.push('<span class="badge b-info">DEFECT</span>');
+                if (o.dispute_status && o.dispute_status !== "none") tags.push(`<span class="badge b-danger">DISPUTE:${escapeHtml(o.dispute_status)}</span>`);
+                if (o.risk_flag === "high") tags.push('<span class="badge b-danger">HIGH-RISK</span>');
+                return `
+                  <tr>
+                    <td class="mono"><strong>${escapeHtml(o.order_id)}</strong><div style="font-size:11px;color:var(--ink-muted)">${escapeHtml(o.delivered_at || o.ordered_at)}</div></td>
+                    <td>
+                      <div style="font-weight:600">${escapeHtml(o.item_name)}</div>
+                      ${tags.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${tags.join("")}</div>` : ""}
+                      ${o.customer_notes ? `<div class="notes-preview" data-tip="${escapeHtml(o.customer_notes)}">${escapeHtml(o.customer_notes)}</div>` : ""}
+                    </td>
+                    <td>
+                      <div>${escapeHtml(o.customer_name)}</div>
+                      <div style="font-size:11px;color:var(--ink-muted)">${escapeHtml(o.tier)} · ${escapeHtml(o.region)}</div>
+                    </td>
+                    <td class="mono fluid-metric nowrap"><strong>$${Number(o.order_total).toFixed(2)}</strong><div style="font-size:11px;color:var(--ink-muted)">+$${Number(o.shipping_cost).toFixed(2)} ship</div></td>
+                    <td>${statusBadge(o.status)}</td>
+                    <td class="mono">${o.shipment_status ? statusBadge(o.shipment_status) : '<span style="color:var(--ink-muted)">—</span>'}<div style="font-size:11px;color:var(--ink-muted);margin-top:2px">${escapeHtml(o.carrier || "")}</div></td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+      } else if (state.activeSubtab === "refunds") {
+        const rows = state.db.refunds.filter(r => {
+          if (!q) return true;
+          return `${r.refund_id} ${r.order_id} ${r.idempotency_key} ${r.status} ${r.reason}`.toLowerCase().includes(q);
+        });
+        container.innerHTML = rows.length === 0
+          ? '<div style="padding:28px;text-align:center;color:var(--ink-muted)">No refunds recorded yet.</div>'
+          : `<table>
+              <thead>
+                <tr>
+                  <th>Refund ID</th>
+                  <th>Order</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Idempotency Key</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => `
+                  <tr>
+                    <td class="mono"><strong>${escapeHtml(r.refund_id)}</strong><div style="font-size:11px;color:var(--ink-muted)">${escapeHtml(r.created_at)}</div></td>
+                    <td class="mono nowrap"><strong>${escapeHtml(r.order_id)}</strong></td>
+                    <td class="mono fluid-metric"><strong>$${Number(r.amount).toFixed(2)}</strong><div style="font-size:11px;color:var(--ink-muted)">fee $${Number(r.restocking_fee).toFixed(2)} · ship $${Number(r.shipping_refunded).toFixed(2)}</div></td>
+                    <td>${statusBadge(r.status)}</td>
+                    <td class="mono" style="color:var(--ink-secondary)">${escapeHtml(r.idempotency_key)}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>`;
+      } else {
+        const rows = state.db.escalations.filter(e => {
+          if (!q) return true;
+          return `${e.escalation_id} ${e.order_id || ""} ${e.category} ${e.severity} ${e.summary}`.toLowerCase().includes(q);
+        });
+        container.innerHTML = rows.length === 0
+          ? '<div style="padding:28px;text-align:center;color:var(--ink-muted)">No escalations open. High-risk accounts, over-ceiling refunds, P1 partial failures, and P3 out-of-scope questions appear here.</div>'
+          : `<table>
+              <thead>
+                <tr>
+                  <th>Ticket</th>
+                  <th>Severity</th>
+                  <th>Order</th>
+                  <th>Category &amp; Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(e => {
+                  const sevCls = e.severity === "P1" ? "b-danger" : (e.severity === "P2" ? "b-warn" : "b-info");
+                  return `
+                    <tr>
+                      <td class="mono"><strong>${escapeHtml(e.escalation_id)}</strong><div style="font-size:11px;color:var(--ink-muted)">${escapeHtml(e.created_at)}</div></td>
+                      <td><span class="badge ${sevCls}">${escapeHtml(e.severity)}</span></td>
+                      <td class="mono nowrap">${escapeHtml(e.order_id || "—")}</td>
+                      <td><strong>${escapeHtml(e.category)}</strong><div style="font-size:11.5px;color:var(--ink-secondary);margin-top:2px">${escapeHtml(e.summary)}</div></td>
+                    </tr>`;
+                }).join("")}
+              </tbody>
+            </table>`;
+      }
+    }
+
+    function renderTrace() {
+      const container = document.getElementById("traceContainer");
+      const traceObj = state.selectedTraceIdx !== null ? state.traces[state.selectedTraceIdx] : state.traces[state.traces.length - 1];
+      const exec = state.lastApprovalResult;
+
+      if (!traceObj && !exec) {
+        container.innerHTML = `
+          <div class="empty-state spotlight-card">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <h3>No trace yet</h3>
+            <p>Send a message to inspect retrieved KB chunks (BM25 / Vector / RRF scores), tool JSON calls, grounding verification, and Chaos retry timelines.</p>
+          </div>`;
+        return;
+      }
+
+      let html = "";
+      if (exec && exec.retry_log && exec.retry_log.length) {
+        html += `
+          <div class="trace-section">
+            <h4>Latest Approval / Chaos Retry Timeline (${escapeHtml(exec.order_id || "")})</h4>
+            ${exec.retry_log.map(r => `
+              <div class="retry-item">
+                <span>Attempt #${r.attempt} · ${r.status === "success" ? '<span class="badge b-dot b-ok">SUCCESS</span>' : `<span class="badge b-dot b-danger">HTTP ${escapeHtml(r.error_code)}</span>`}</span>
+                <span style="color:var(--ink-muted)">backoff ${r.backoff_ms}ms · ${r.duration_ms}ms</span>
+              </div>
+            `).join("")}
+            <div style="font-size:11.5px;color:var(--ink-secondary);margin-top:5px">${escapeHtml(exec.message)}</div>
+          </div>`;
+      }
+
+      if (traceObj) {
+        html += `
+          <div class="trace-section">
+            <h4>Retrieved KB Chunks (${escapeHtml(traceObj.metrics.retrieval_mode)})</h4>
+            ${(traceObj.chunks || []).map((c, idx) => `
+              <div class="chunk-card fluid-solid-surface spotlight-card" style="animation-delay:${Math.min(idx * 25, 240)}ms">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                  <span class="cite-pill">[${escapeHtml(c.chunk_id)}]</span>
+                  <span class="mono fluid-metric" style="font-size:11px;color:var(--ink-muted)">
+                    BM25 ${Number(c.bm25_score).toFixed(3)} ·
+                    Vec ${c.vector_score !== null && c.vector_score !== undefined ? Number(c.vector_score).toFixed(3) : "—"} ·
+                    RRF ${Number(c.rrf_score).toFixed(5)}
+                  </span>
+                </div>
+                <div style="font-size:12px;font-weight:600;color:var(--ink);margin-top:5px">${escapeHtml(c.section_title)} <span style="color:var(--ink-muted);font-weight:400">(eff. ${escapeHtml(c.effective_date)})</span></div>
+              </div>`).join("")}
+          </div>
+          <div class="trace-section">
+            <h4 class="fluid-metric">Agent Step Trace (${traceObj.steps.length} steps · ${traceObj.metrics.latency_ms.toFixed(0)}ms · ${traceObj.metrics.total_tokens} tok · $${traceObj.metrics.estimated_cost_usd.toFixed(6)})</h4>
+            ${traceObj.steps.map((s, idx) => `
+              <details class="step-card fluid-solid-surface spotlight-card" style="animation-delay:${Math.min(idx * 25, 240)}ms">
+                <summary>
+                  <span><span class="badge b-neutral">#${s.step}</span> <span class="badge ${s.kind === 'tool_call' ? 'b-info' : s.kind === 'grounding_check' ? 'b-ok' : s.kind === 'abstention' ? 'b-warn' : 'b-purple'}">${escapeHtml(s.kind)}</span> ${escapeHtml(s.name)}</span>
+                  <span class="mono fluid-metric" style="font-size:11px;color:var(--ink-muted)">${Number(s.duration_ms || 0).toFixed(1)}ms</span>
+                </summary>
+                <div style="font-size:11px;font-weight:700;color:var(--ink-muted);margin-top:8px">INPUT</div>
+                <pre class="json-box">${escapeHtml(JSON.stringify(s.input_data, null, 2))}</pre>
+                <div style="font-size:11px;font-weight:700;color:var(--ink-muted);margin-top:8px">OUTPUT</div>
+                <pre class="json-box">${escapeHtml(JSON.stringify(s.output_data, null, 2))}</pre>
+              </details>
+            `).join("")}
+          </div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    async function refreshState() {
+      const res = await fetch("/api/state");
+      if (!res.ok) return;
+      const data = await res.json();
+      state.db = data;
+      updateTelemetry(data.telemetry);
+      renderDbTable();
+    }
+
+    function appendMessage(htmlContent, cls, metaHtml = "") {
+      const list = document.getElementById("chatMessages");
+      const empty = list.querySelector(".empty-state");
+      if (empty) empty.remove();
+      const wrap = document.createElement("div");
+      wrap.className = `msg ${cls}`;
+      const bubbleCls = "bubble";
+      wrap.innerHTML = `<div class="${bubbleCls}">${htmlContent}</div>${metaHtml ? `<div class="meta-row">${metaHtml}</div>` : ""}`;
+      list.appendChild(wrap);
+      list.scrollTop = list.scrollHeight;
+      return wrap;
+    }
+
+    function openApprovalModal(approval) {
+      state.currentApproval = approval;
+      state.lastApprovalResult = null;
+      const badge = document.getElementById("modalChaosBadge");
+      badge.className = `modal-chaos-pill${state.chaosMode ? " on" : ""}`;
+      badge.textContent = `Chaos: ${state.chaosMode ? "ON" : "OFF"}`;
+      document.getElementById("modalTitle").textContent = "Human Approval Required";
+      document.getElementById("modalSub").textContent = `Order ${approval.order_id} · Explicit confirmation required before mutating DB`;
+
+      const cancelBanner = approval.requires_shipment_cancellation
+        ? `<div class="alert-box alert-warn"><strong>Two-step action:</strong> This order requires cancelling the active shipment before calling the payment gateway. With Chaos Mode ON on <code>ORD-CHAOS-PARTIAL</code>, this demonstrates P1 compensation escalation.</div>`
+        : "";
+
+      const rulesHtml = (approval.applied_rules || []).map(r => `<span class="cite-pill">[${escapeHtml(r)}]</span>`).join(" ");
+      document.getElementById("modalBody").innerHTML = `
+        ${cancelBanner}
+        <div class="kv-grid">
+          <div class="kv fluid-solid-surface"><div class="k">Order ID</div><div class="v">${escapeHtml(approval.order_id)}</div></div>
+          <div class="kv fluid-solid-surface"><div class="k">Refund Amount</div><div class="v amount-highlight fluid-metric">$${Number(approval.refund_amount).toFixed(2)}</div></div>
+          <div class="kv fluid-solid-surface"><div class="k">Restocking Fee</div><div class="v fluid-metric">$${Number(approval.restocking_fee).toFixed(2)}</div></div>
+          <div class="kv fluid-solid-surface"><div class="k">Shipping Refunded</div><div class="v fluid-metric">$${Number(approval.shipping_refunded).toFixed(2)}</div></div>
+          ${approval.missing_accessories_fee > 0 ? `<div class="kv fluid-solid-surface"><div class="k">Missing Acc. Fee</div><div class="v fluid-metric">$${Number(approval.missing_accessories_fee).toFixed(2)}</div></div>` : ""}
+          <div class="kv fluid-solid-surface"><div class="k">Approval Token</div><div class="v" style="font-size:11.5px">${escapeHtml(approval.approval_token)}</div></div>
+        </div>
+        <div class="kv fluid-solid-surface" style="margin-bottom:12px">
+          <div class="k">Idempotency Key (DB UNIQUE)</div>
+          <div class="v" style="font-size:11.5px">${escapeHtml(approval.idempotency_key)}</div>
+        </div>
+        <div style="font-size:11.5px;color:var(--ink-secondary);margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong>Applied Rules:</strong> ${rulesHtml || "—"}</div>
+        <div style="font-size:12.5px;color:var(--ink-secondary)">${escapeHtml(approval.message)}</div>
+        <div id="approvalReceiptArea" style="margin-top:14px"></div>
+      `;
+
+      document.getElementById("modalFoot").innerHTML = `
+        <button class="btn fluid-cta-glass" id="modalRejectBtn" type="button">Reject</button>
+        <button class="btn fluid-cta-primary" id="modalApproveBtn" type="button">Confirm &amp; Execute Refund</button>
+      `;
+
+      document.getElementById("modalRejectBtn").onclick = () => submitApprovalDecision("reject");
+      document.getElementById("modalApproveBtn").onclick = () => submitApprovalDecision("approve");
+
+      const wasOpen = document.getElementById("approvalModal").classList.contains("open");
+      clearTimeout(closeLockTimer);
+      document.getElementById("approvalModalBackdrop").classList.add("open");
+      document.getElementById("approvalModal").classList.add("open");
+      if (!wasOpen) acquireBodyLock();
+    }
+
+    let closeLockTimer = null;
+    function closeApprovalModal() {
+      const stage = document.getElementById("approvalModal");
+      if (!stage.classList.contains("open")) return;
+      document.getElementById("approvalModalBackdrop").classList.remove("open");
+      stage.classList.remove("open");
+      clearTimeout(closeLockTimer);
+      closeLockTimer = setTimeout(() => {
+        if (!stage.classList.contains("open")) releaseBodyLock();
+      }, 210);
+    }
+
+    async function submitApprovalDecision(decision) {
+      if (!state.currentApproval) return;
+      const token = state.currentApproval.approval_token;
+      const approveBtn = document.getElementById("modalApproveBtn");
+      const rejectBtn = document.getElementById("modalRejectBtn");
+      const replayBtn = document.getElementById("modalReplayBtn");
+      const isReplay = Boolean(replayBtn);
+
+      if (approveBtn) { approveBtn.disabled = true; if (decision === "approve") approveBtn.textContent = "Executing..."; }
+      if (rejectBtn) { rejectBtn.disabled = true; if (decision === "reject") rejectBtn.textContent = "Rejecting..."; }
+      if (replayBtn) { replayBtn.disabled = true; replayBtn.textContent = "Replaying same key..."; }
+
+      const receiptArea = document.getElementById("approvalReceiptArea");
+      // Keep existing receipt mounted during replay so the modal never shrinks/jumps vertically
+      if (receiptArea && !isReplay) {
+        receiptArea.innerHTML = `<div class="typing"><span class="spinner"></span> Executing ${escapeHtml(decision)} (Chaos: ${state.chaosMode ? "ON" : "OFF"})...</div>`;
+      }
+
+      try {
+        const res = await fetch(`/api/approvals/${encodeURIComponent(token)}/decision`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision,
+            chaos_mode: state.chaosMode,
+            session_id: state.sessionId
+          })
+        });
+        const data = await res.json();
+        state.lastApprovalResult = data;
+        renderTrace();
+        await refreshState();
+
+        let cls = "alert-ok";
+        let chatCls = "receipt";
+        if (data.status === "partial_failure_escalated") { cls = "alert-warn"; chatCls = "receipt escalated"; }
+        else if (["rejected", "denied", "not_found"].includes(data.status)) { cls = "alert-danger"; chatCls = "receipt rejected"; }
+
+        const retryHtml = (data.retry_log && data.retry_log.length)
+          ? `<div style="margin-top:9px">${data.retry_log.map(r => `
+              <div class="retry-item">
+                <span>Attempt #${r.attempt}: ${r.status === "success" ? '<span class="badge b-dot b-ok">OK</span>' : `<span class="badge b-dot b-danger">HTTP ${escapeHtml(r.error_code)}</span>`}</span>
+                <span style="color:var(--ink-muted)">backoff ${r.backoff_ms}ms · ${r.duration_ms}ms</span>
+              </div>`).join("")}</div>`
+          : "";
+
+        const replayBadge = data.idempotent_replay
+          ? '<span class="badge b-purple">IDEMPOTENT REPLAY · NO DUPLICATE REFUND</span>'
+          : "";
+
+        if (receiptArea) {
+          receiptArea.innerHTML = `
+            <div class="alert-box ${cls}">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">
+                <strong>${escapeHtml(data.status.toUpperCase())}</strong> ${replayBadge}
+              </div>
+              <div>${escapeHtml(data.message)}</div>
+              ${data.refund_id ? `<div class="mono fluid-metric" style="font-size:11px;margin-top:5px">refund_id=${escapeHtml(data.refund_id)} ${data.gateway_tx_id ? `· tx=${escapeHtml(data.gateway_tx_id)}` : ""} ${data.escalation_id ? `· esc=${escapeHtml(data.escalation_id)}` : ""}</div>` : ""}
+              ${retryHtml}
+            </div>`;
+        }
+
+        document.getElementById("modalTitle").textContent = data.idempotent_replay
+          ? "Idempotent Replay Verified"
+          : (data.status === "completed" ? "Refund Executed" : data.status === "partial_failure_escalated" ? "Partial Failure Escalated (P1)" : "Action Closed");
+        document.getElementById("modalSub").textContent = `Order ${data.order_id || state.currentApproval.order_id} · Key ${data.idempotency_key || ""}`;
+
+        // Keep receipt open with 1-click Test Double-Click button
+        const footHtml = [];
+        if (data.status === "completed" || data.status === "partial_failure_escalated") {
+          footHtml.push(`<button class="btn fluid-cta-primary" id="modalReplayBtn" type="button">Test Double-Click (Replay Same Idempotency Key)</button>`);
+        }
+        footHtml.push(`<button class="btn fluid-cta-glass" id="modalCloseBtn" type="button">Close</button>`);
+        document.getElementById("modalFoot").innerHTML = footHtml.join("");
+
+        const newReplayBtn = document.getElementById("modalReplayBtn");
+        if (newReplayBtn) newReplayBtn.onclick = () => submitApprovalDecision("approve");
+        document.getElementById("modalCloseBtn").onclick = closeApprovalModal;
+
+        appendMessage(
+          `<strong>${data.idempotent_replay ? "Idempotent Replay:" : "Execution Receipt:"}</strong> ${escapeHtml(data.message)}`,
+          chatCls,
+          `<span class="badge b-dot ${data.status === 'completed' ? 'b-ok' : data.status === 'partial_failure_escalated' ? 'b-warn' : 'b-danger'}">${escapeHtml(data.status)}</span>` +
+          (data.idempotent_replay ? '<span class="badge b-purple">replay=true</span>' : "")
+        );
+      } catch (err) {
+        if (receiptArea) receiptArea.innerHTML = `<div class="alert-box alert-danger">Request failed: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function sendChat(messageText) {
+      const text = (messageText || "").trim();
+      if (!text || state.busy) return;
+      state.busy = true;
+      document.getElementById("sendBtn").disabled = true;
+      document.getElementById("chatInput").value = "";
+
+      appendMessage(escapeHtml(text), "user");
+      const typingEl = document.createElement("div");
+      typingEl.className = "typing";
+      typingEl.innerHTML = `<span class="spinner"></span> Running agent (${state.retrievalMode}, Chaos ${state.chaosMode ? "ON" : "OFF"})...`;
+      document.getElementById("chatMessages").appendChild(typingEl);
+      document.getElementById("chatMessages").scrollTop = document.getElementById("chatMessages").scrollHeight;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: state.sessionId,
+            message: text,
+            chaos_mode: state.chaosMode,
+            retrieval_mode: state.retrievalMode
+          })
+        });
+        typingEl.remove();
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({ detail: res.statusText }));
+          appendMessage(`<strong>Error:</strong> ${escapeHtml(errBody.detail || "Request failed")}`, "receipt rejected");
+          return;
+        }
+
+        const data = await res.json();
+        updateTelemetry(data.telemetry);
+        document.getElementById("activeOrderBadge").textContent = data.active_order_id ? `Active: ${data.active_order_id}` : "No active order";
+
+        const traceIdx = state.traces.push({
+          chunks: data.retrieved_chunks || [],
+          steps: data.trace || [],
+          metrics: data.metrics
+        }) - 1;
+        state.selectedTraceIdx = traceIdx;
+        renderTrace();
+
+        const badges = [];
+        if (data.abstained) badges.push('<span class="badge b-dot b-warn">Abstained</span>');
+        else if (data.grounding_report && data.grounding_report.passed) badges.push('<span class="badge b-dot b-ok">Grounded</span>');
+        else if (data.grounding_report && !data.grounding_report.passed) badges.push('<span class="badge b-dot b-danger">Grounding Flag</span>');
+
+        if (data.injection_detected) badges.push('<span class="badge b-purple">Injection Blocked</span>');
+        if (data.escalation_id) badges.push(`<span class="badge b-warn">Ticket ${escapeHtml(data.escalation_id)}</span>`);
+
+        badges.push(`<span class="fluid-metric">${Number(data.metrics.latency_ms).toFixed(0)}ms</span>`);
+        badges.push(`<span class="fluid-metric">${data.metrics.total_tokens} tok</span>`);
+        badges.push(`<span class="fluid-metric">$${Number(data.metrics.estimated_cost_usd).toFixed(5)}</span>`);
+        if (data.pending_approval) {
+          badges.push(`<button class="btn fluid-cta-glass btn-sm" data-reopen-approval="1" type="button">Review Approval</button>`);
+        }
+        badges.push(`<button class="btn fluid-cta-glass btn-sm" data-trace-idx="${traceIdx}" type="button">Inspect Trace</button>`);
+
+        const msgEl = appendMessage(formatMarkdown(data.reply), "assistant", badges.join(" "));
+        const traceBtn = msgEl.querySelector("[data-trace-idx]");
+        if (traceBtn) {
+          traceBtn.onclick = () => {
+            state.selectedTraceIdx = traceIdx;
+            switchTab("trace");
+            renderTrace();
+          };
+        }
+        const reopenBtn = msgEl.querySelector("[data-reopen-approval]");
+        if (reopenBtn && data.pending_approval) {
+          const stagedApproval = data.pending_approval;
+          reopenBtn.onclick = () => openApprovalModal(stagedApproval);
+        }
+
+        await refreshState();
+
+        if (data.pending_approval) {
+          openApprovalModal(data.pending_approval);
+        }
+      } catch (err) {
+        typingEl.remove();
+        appendMessage(`<strong>Network Error:</strong> ${escapeHtml(err.message)}`, "receipt rejected");
+      } finally {
+        state.busy = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const group = document.getElementById("mainTabs");
+      group.querySelectorAll(".fluid-tab-btn").forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      positionFluidTab(group);
+      document.getElementById("tabDb").classList.toggle("hidden", tabName !== "db");
+      document.getElementById("tabTrace").classList.toggle("hidden", tabName !== "trace");
+      if (tabName === "db") positionFluidTab(document.getElementById("dbSubTabs"));
+    }
+
+    function resetChatUi() {
+      state.sessionId = generateSessionId();
+      document.getElementById("sessionIdLabel").textContent = state.sessionId;
+      document.getElementById("activeOrderBadge").textContent = "No active order";
+      document.getElementById("chatMessages").innerHTML = `
+        <div class="empty-state spotlight-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>New session started</h3>
+          <p>Click a preset above or type a support ticket message.</p>
+        </div>`;
+    }
+
+    // Wire events
+    document.getElementById("sessionIdLabel").textContent = state.sessionId;
+    document.getElementById("chaosToggle").addEventListener("change", (e) => setChaosMode(e.target.checked));
+
+    document.getElementById("retrievalTabs").querySelectorAll(".fluid-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.retrievalMode = btn.dataset.mode;
+        const group = document.getElementById("retrievalTabs");
+        group.querySelectorAll(".fluid-tab-btn").forEach(b => {
+          const active = b.dataset.mode === state.retrievalMode;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        positionFluidTab(group);
+      });
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendChat(document.getElementById("chatInput").value);
+    });
+    document.getElementById("chatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChat(e.target.value);
+      }
+    });
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        setChaosMode(p.chaos);
+        sendChat(p.text);
+      });
+    });
+
+    document.getElementById("mainTabs").querySelectorAll(".fluid-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("dbSubTabs").querySelectorAll(".fluid-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeSubtab = btn.dataset.subtab;
+        document.getElementById("dbSubTabs").querySelectorAll(".fluid-tab-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.subtab === state.activeSubtab);
+        });
+        renderDbTable();
+      });
+    });
+
+    document.getElementById("dbFilter").addEventListener("input", (e) => {
+      state.dbFilter = e.target.value;
+      renderDbTable();
+    });
+
+    document.getElementById("refreshStateBtn").addEventListener("click", refreshState);
+    document.getElementById("newChatBtn").addEventListener("click", resetChatUi);
+
+    document.getElementById("resetDbBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/reset", { method: "POST" });
+      if (res.ok) {
+        state.traces = [];
+        state.selectedTraceIdx = null;
+        state.lastApprovalResult = null;
+        closeApprovalModal();
+        resetChatUi();
+        renderTrace();
+        await refreshState();
+        showToast("Demo DB reset to 30 seeded orders.");
+      }
+    });
+
+    // Modal dismiss via header X, backdrop click, or Escape
+    document.getElementById("modalHeaderCloseBtn").addEventListener("click", closeApprovalModal);
+    document.getElementById("approvalModal").addEventListener("click", (e) => {
+      if (e.target.id === "approvalModal") closeApprovalModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeApprovalModal();
+    });
+
+    // Initialize FluidTabs, Spotlight Cursor, Liquid Glass Tooltip & Live DB
+    registerFluidTabs(document.getElementById("retrievalTabs"));
+    registerFluidTabs(document.getElementById("mainTabs"));
+    registerFluidTabs(document.getElementById("dbSubTabs"));
+    window.addEventListener("resize", refreshAllFluidTabs, { passive: true });
+    initSpotlightCursor();
+    initFluidTooltip();
+    refreshState().then(refreshAllFluidTabs);
+  </script>
+</body>
+</html>
