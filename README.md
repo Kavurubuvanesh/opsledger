@@ -3,7 +3,7 @@
 An operations support and refund agent where **every policy rule, date window, fee calculation, approval gate, and idempotency lock executes deterministically in Python + SQLite** — the LLM only orchestrates tool calls and explains verified outputs.
 
 - **Live Demo:** https://opsledger-ai-fad0h2fvhrc2bzgu.westus3-01.azurewebsites.net/
-- **Walkthrough Video:** *(Optional — add link if recorded)*
+- **Walkthrough Video:** https://drive.google.com/file/d/1AnQpYn1996IjzLZGdIWgb5TdwOaz1QtC/view?usp=drivesdk
 - **Model:** `gemini-3.5-flash-lite` (`GEMINI_THINKING_LEVEL=LOW`) via `google-genai==3.12.0` (pure-Python loop, zero black-box agent frameworks)
 - **Pinned Policy Reference Date:** `2026-12-30` (`2026-11-15` addendum active)
 
